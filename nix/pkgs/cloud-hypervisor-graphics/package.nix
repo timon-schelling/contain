@@ -6,6 +6,7 @@
   pkg-config,
   dtc,
   openssl,
+  zstd,
   versionCheckHook,
 }:
 
@@ -25,7 +26,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   separateDebugInfo = true;
 
   nativeBuildInputs = [ pkg-config ];
-  buildInputs = lib.optional stdenv.hostPlatform.isAarch64 dtc;
+  buildInputs = [ zstd ] ++ lib.optional stdenv.hostPlatform.isAarch64 dtc;
   checkInputs = [ openssl ];
 
   env.OPENSSL_NO_VENDOR = true;
