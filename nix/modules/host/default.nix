@@ -6,6 +6,10 @@ in
 {
   options.contain.host = {
     enable = lib.mkEnableOption "contain host module";
+    package = lib.mkOption {
+      type = lib.types.package;
+      default = self.packages.${pkgs.stdenv.hostPlatform.system}.contain;
+    };
     network = {
       enable = lib.mkEnableOption "contain host network configuration";
       bridgeName = lib.mkOption {
@@ -19,7 +23,7 @@ in
   config = lib.mkMerge [
     (lib.mkIf (cfg.enable) {
       environment.systemPackages = [
-        self.packages.${pkgs.stdenv.hostPlatform.system}.contain
+        cfg.package
       ];
       systemd.services."containd" = {
         enable = true;

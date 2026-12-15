@@ -8,13 +8,16 @@ rec {
     src = ../..;
     cargoLock.lockFile = ../../Cargo.lock;
   };
-  contain = (pkgs.runCommand "contain" {
+  contain = pkgs.lib.makeOverridable ({ cloud-hypervisor, crosvm }: (pkgs.runCommand "contain" {
     buildInputs = [ pkgs.makeWrapper ];
     meta.mainProgram = "contain";
   } ''
     makeWrapper ${contain-unwrapped}/bin/contain $out/bin/contain \
-      --set PATH ${pkgs.lib.makeBinPath [ cloud-hypervisor-graphics crosvm-gpu-only pkgs.virtiofsd ]}
-  '');
+      --set PATH ${pkgs.lib.makeBinPath [ cloud-hypervisor crosvm pkgs.virtiofsd ]}
+  '')) {
+    cloud-hypervisor = cloud-hypervisor-graphics;
+    crosvm = crosvm-gpu-only;
+  };
   containd = (pkgs.runCommand "containd" {
     buildInputs = [ pkgs.makeWrapper ];
     meta.mainProgram = "containd";
