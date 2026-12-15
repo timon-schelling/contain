@@ -15,6 +15,7 @@ pub struct Config {
     pub network: network::Network,
     pub graphics: graphics::Graphics,
     pub console: console::Console,
+    pub debug: bool,
 }
 
 pub mod cpu;

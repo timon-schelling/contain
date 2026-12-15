@@ -259,8 +259,12 @@ pub async fn run_vm(config: Config) -> Result<(), VmError> {
 
     for cmd in support_cmds.iter() {
         support_processes.push(
-            cmd.spawn(vm_dir.clone())
-                .map_err(VmError::FailedToSpawnSupportProcess)?,
+            if config.debug {
+                cmd.spawn_stderr(vm_dir.clone())
+            } else {
+                cmd.spawn(vm_dir.clone())
+            }
+            .map_err(VmError::FailedToSpawnSupportProcess)?,
         );
     }
 
@@ -443,6 +447,7 @@ impl<T, E, M: Fn(Option<E>) -> T> MapFailure<T, E, M> for Result<bool, E> {
 
 trait Cmd {
     fn spawn(&self, path: PathBuf) -> Result<std::process::Child, std::io::Error>;
+    fn spawn_stderr(&self, path: PathBuf) -> Result<std::process::Child, std::io::Error>;
     fn spawn_log(&self, path: PathBuf) -> Result<std::process::Child, std::io::Error>;
     fn spawn_piped(&self, path: PathBuf) -> Result<std::process::Child, std::io::Error>;
 }
@@ -473,6 +478,16 @@ impl Cmd for Vec<String> {
         Command::new(iter.next().unwrap())
             .args(iter.collect::<Vec<&String>>())
             .current_dir(path)
+            .spawn()
+    }
+    fn spawn_stderr(&self, path: PathBuf) -> Result<std::process::Child, std::io::Error> {
+        let mut iter = self.iter();
+        Command::new(iter.next().unwrap())
+            .args(iter.collect::<Vec<&String>>())
+            .current_dir(path)
+            .stdin(Stdio::null())
+            .stdout(io::stderr())
+            .stderr(Stdio::inherit())
             .spawn()
     }
 }
