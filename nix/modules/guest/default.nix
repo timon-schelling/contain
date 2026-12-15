@@ -181,8 +181,9 @@ in
       systemd.user.services.wayland-proxy = {
         enable = true;
         description = "wayland proxy";
+        environment.RUST_LOG = "warn";
         serviceConfig = {
-          ExecStart = "${pkgs.wayland-proxy-virtwl}/bin/wayland-proxy-virtwl --virtio-gpu --x-display=0 --xwayland-binary=${pkgs.xwayland}/bin/Xwayland";
+          ExecStart = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.wl-cross-domain-proxy} --socket-name wayland-0";
           Restart = "on-failure";
           RestartSec = 5;
         };
@@ -190,8 +191,7 @@ in
       };
 
       environment.sessionVariables = {
-        WAYLAND_DISPLAY = "wayland-1";
-        DISPLAY = ":0";
+        WAYLAND_DISPLAY = "wayland-0";
         XDG_SESSION_TYPE = "wayland";
         MESA_LOADER_DRIVER_OVERRIDE = "zink";
       };

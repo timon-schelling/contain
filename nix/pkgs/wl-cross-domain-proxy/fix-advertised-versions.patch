@@ -1,0 +1,18 @@
+--- a/src/wl_proto/mod.rs
++++ b/src/wl_proto/mod.rs
+@@ -89,6 +89,15 @@
+                 Err(_) => None,
+             } {
+                 self.globals.insert(*id, (interface, version));
++                return unsafe { self.socket.get_mut() }.write_message(&Message {
++                    sender_id: msg.sender_id,
++                    opcode: msg.opcode,
++                    args: smallvec::smallvec![
++                        Argument::Uint(*id),
++                        Argument::Str(Some(interface_name.clone())),
++                        Argument::Uint(version),
++                    ],
++                });
+             } else {
+                 warn!(
+                     "Unknown interface {:?}. Hiding global.",

@@ -25,4 +25,5 @@ rec {
 
   cloud-hypervisor-graphics = import ./cloud-hypervisor-graphics pkgs;
   crosvm-gpu-only = import ./crosvm-gpu-only pkgs;
+  wl-cross-domain-proxy = pkgs.callPackage ./wl-cross-domain-proxy { };
 }
