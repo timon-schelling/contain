@@ -219,35 +219,43 @@ pub async fn run_vm(config: Config) -> Result<(), VmError> {
         }
     }
 
-    let virtio_gpu_socket = if config.graphics.virtio_gpu {
+    let virtio_gpu_socket = if config.graphics.vulkan || config.graphics.wayland {
         let socket = "virtio-gpu.sock";
 
-        let wayland_display =
-            env::var("WAYLAND_DISPLAY").map_err(VmError::WaylandSocketEnvUnavailable)?;
-
-        let wayland_socket_path = runtime_dir.join(wayland_display);
-        wayland_socket_path
-            .try_exists()
-            .map_failure(VmError::WaylandSocketUnavailable)?;
-
-        let wayland_socket = wayland_socket_path.as_os_str().to_string_lossy();
-
-        let device_params_json = json!({
-            "context-types": "virgl:virgl2:cross-domain",
-            "displays": [{ "hidden":true }],
-            "egl": true,
-            "vulkan": true,
-        });
-        let device_params = serde_json::to_string(&device_params_json).expect("this is valid json");
-
-        let cmd = vec![
+        let mut context_types = Vec::new();
+        let mut cmd = vec![
             format!("crosvm"),
             format!("device"),
             format!("gpu"),
             format!("--socket={}", socket),
-            format!("--wayland-sock={}", wayland_socket),
-            format!("--params={}", device_params),
         ];
+
+        if config.graphics.vulkan {
+            context_types.push("venus");
+        }
+
+        if config.graphics.wayland {
+            let wayland_display =
+                env::var("WAYLAND_DISPLAY").map_err(VmError::WaylandSocketEnvUnavailable)?;
+
+            let wayland_socket_path = runtime_dir.join(wayland_display);
+            wayland_socket_path
+                .try_exists()
+                .map_failure(VmError::WaylandSocketUnavailable)?;
+
+            let wayland_socket = wayland_socket_path.as_os_str().to_string_lossy();
+
+            context_types.push("cross-domain");
+            cmd.push(format!("--wayland-sock={}", wayland_socket));
+        }
+
+        let device_params_json = json!({
+            "context-types": context_types.join(":"),
+            "displays": [{ "hidden":true }],
+            "implicit-render-server": config.graphics.vulkan,
+        });
+        let device_params = serde_json::to_string(&device_params_json).expect("this is valid json");
+        cmd.push(format!("--params={}", device_params));
 
         support_cmds.push(cmd);
         support_sockets.push(socket.into());

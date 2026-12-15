@@ -6,7 +6,7 @@ let
   defaultCfg = {
     kernel_path = "${config.system.build.kernel}/bzImage";
     initrd_path = "${config.system.build.initialRamdisk}/${config.system.boot.loader.initrdFile}";
-    cmdline = "console=hvc0 loglevel=4 reboot=t panic=-1 lsm=on root=fstab init=${config.system.build.toplevel}/init regInfo=${pkgs.closureInfo {rootPaths = [ config.system.build.toplevel ];}}/registration";
+    cmdline = "console=hvc0 loglevel=4 reboot=t panic=-1 lsm=on drm_kms_helper.fbdev_emulation=0 root=fstab init=${config.system.build.toplevel}/init regInfo=${pkgs.closureInfo {rootPaths = [ config.system.build.toplevel ];}}/registration";
     filesystem = {
       shares = [
         {
@@ -20,7 +20,8 @@ let
       assign_tap_device = true;
     };
     graphics = {
-      virtio_gpu = true;
+      vulkan = true;
+      wayland = true;
     };
     console = {
       mode = "on";
@@ -192,6 +193,7 @@ in
         WAYLAND_DISPLAY = "wayland-1";
         DISPLAY = ":0";
         XDG_SESSION_TYPE = "wayland";
+        MESA_LOADER_DRIVER_OVERRIDE = "zink";
       };
     })
     (lib.mkIf (cfg.enable && cfg.debug) {
