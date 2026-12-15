@@ -6,7 +6,7 @@ rec {
     pname = "contain-unwrapped";
     version = "0.1.0";
     src = ../..;
-    cargoHash = "sha256-mUrG12+cnrdWnX2rJGGmmt/tjL1GT+g5s2izoKaPOEU=";
+    cargoLock.lockFile = ../../Cargo.lock;
   };
   contain = (pkgs.runCommand "contain" {
     buildInputs = [ pkgs.makeWrapper ];

@@ -18,6 +18,7 @@ use tokio::time::sleep;
 
 use crate::client::{delete_tap_device, request_tap_device, RequestError};
 use crate::config::*;
+use crate::wayland;
 
 #[derive(Error, Debug)]
 pub enum VmError {
@@ -33,6 +34,8 @@ pub enum VmError {
 
     #[error("wayland socket unavailable")]
     WaylandSocketUnavailable(Option<io::Error>),
+    #[error("failed to start wayland proxy")]
+    FailedToStartWaylandProxy(io::Error),
 
     #[error("error while taking to daemon")]
     DaemonRequest(#[from] RequestError),
@@ -110,7 +113,7 @@ pub async fn run_vm(config: Config) -> Result<(), VmError> {
         .ok_or(VmError::DataDirUnavailable)?;
 
     let vm_id = hex::encode(&rand::rng().random::<[u8; 16]>());
-    let vm_dir = contain_runtime_dir.join(vm_id);
+    let vm_dir = contain_runtime_dir.join(&vm_id);
     fs::create_dir_all(vm_dir.clone()).map_err(VmError::FailedToCreateRuntimeDir)?;
 
     let tap_device_name = if config.network.assign_tap_device {
@@ -243,7 +246,16 @@ pub async fn run_vm(config: Config) -> Result<(), VmError> {
                 .try_exists()
                 .map_failure(VmError::WaylandSocketUnavailable)?;
 
-            let wayland_socket = wayland_socket_path.as_os_str().to_string_lossy();
+            let wayland_socket = "wayland.sock";
+            let title_prefix = match &config.name {
+                Some(name) => format!("[vm:{}:{}] - ", name, vm_id),
+                None => format!("[vm:{}] - ", vm_id),
+            };
+            wayland::spawn_proxy(wayland::Options {
+                socket: vm_dir.join(wayland_socket),
+                title_prefix,
+            })
+            .map_err(VmError::FailedToStartWaylandProxy)?;
 
             context_types.push("cross-domain");
             cmd.push(format!("--wayland-sock={}", wayland_socket));

@@ -31,3 +31,4 @@ axum = "0.8"
 qcow2-rs = "0.1"
 dirs = "6"
 config = "0.15"
+wl-proxy = { version = "0.1.5", features = ["all-protocols"] }
